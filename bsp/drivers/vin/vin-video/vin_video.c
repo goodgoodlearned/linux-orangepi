@@ -506,6 +506,12 @@ static int queue_setup(struct vb2_queue *vq,
 	cap->frame.bytesperline[1] = cap->frame.o_width * cap->frame.fmt.depth[1] / 8;
 	cap->frame.bytesperline[2] = cap->frame.o_width * cap->frame.fmt.depth[2] / 8;
 
+	/* Fix chroma stride for semi-planar YUV420 formats */
+	if (cap->frame.fmt.fourcc == V4L2_PIX_FMT_NV12M ||
+	    cap->frame.fmt.fourcc == V4L2_PIX_FMT_NV21M) {
+		cap->frame.bytesperline[1] = cap->frame.bytesperline[0];
+	}
+
 #if VIN_FALSE
 	size = cap->frame.o_width * cap->frame.o_height;
 #else
@@ -1265,6 +1271,15 @@ static int __vin_set_fmt(struct vin_core *vinc, struct v4l2_format *f)
 
 	for (i = 0; i < pixm->num_planes; ++i) {
 		pixm->plane_fmt[i].bytesperline = f->fmt.pix_mp.width * cap->frame.fmt.depth[i] / 8;
+
+		/* Fix chroma stride for semi-planar YUV420 formats */
+		if (i == 1 &&
+		    (cap->frame.fmt.fourcc == V4L2_PIX_FMT_NV12M ||
+		     cap->frame.fmt.fourcc == V4L2_PIX_FMT_NV21M)) {
+			pixm->plane_fmt[i].bytesperline =
+				pixm->plane_fmt[0].bytesperline;
+		}
+
 		pixm->plane_fmt[i].sizeimage = f->fmt.pix_mp.width * f->fmt.pix_mp.height * cap->frame.fmt.depth[i] / 8;
 	}
 
